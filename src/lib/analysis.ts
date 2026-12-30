@@ -66,15 +66,6 @@ export function extractGuideSteps(content: string): GuideStep[] {
     explicitSteps.push(currentStep);
   }
 
-
-  console.log(
-    "StuckHere explicit steps:",
-    explicitSteps.map((step) => ({
-      number: step.number,
-      title: step.text.split("\n")[0],
-    })),
-  );
-
   // Explicit Step headings take priority.
   // Numbered sublists remain part of their parent step.
   if (explicitSteps.length > 0) {
