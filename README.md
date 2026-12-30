@@ -1,36 +1,183 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StuckHere
 
-## Getting Started
+### The AI predicted where readers would get stuck. Was it right?
 
-First, run the development server:
+StuckHere is an AI-powered technical guide testing platform that helps authors discover where real readers struggle with their instructions.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Instead of simply rewriting documentation with AI, StuckHere compares AI-predicted difficulties with actual reader experiences.
+
+## The Problem
+
+Technical guides often leave out important details:
+
+- Missing prerequisites and software versions.
+- Ambiguous commands or instructions.
+- Unclear working directories.
+- Missing expected outputs.
+- Missing troubleshooting guidance.
+
+An instruction may look correct to its author but still confuse someone following it for the first time.
+
+## The Solution
+
+StuckHere brings AI predictions and real reader feedback together.
+
+Authors can analyse a guide, invite readers to test it privately, compare predictions with actual experiences, and make evidence-based improvements.
+
+## Key Features
+
+### 1. AI-Powered Guide Analysis
+- Analyse technical instructions using Amazon Bedrock.
+- Identify potential missing prerequisites and versions.
+- Detect ambiguous actions and missing expected outputs.
+- Highlight missing recovery instructions.
+- Connect findings to exact text from the original guide.
+
+### 2. Blind Reader Testing
+- Generate private reader links.
+- Let readers access the original guide without seeing AI predictions.
+- Allow readers to mark individual steps as Done or Stuck.
+- Collect optional comments about their experiences.
+
+### 3. Evidence-Based Improvement
+- Compare AI findings with actual reader comments.
+- Identify difficulties the AI predicted correctly.
+- Discover difficulties the AI initially missed.
+- Separate supporting feedback from contrasting successful experiences.
+- Generate improvement suggestions grounded in reader evidence.
+
+### 4. Guide Versioning
+- Save improved guide versions.
+- Preserve previous versions.
+- Compare changes across versions.
+- Test updated instructions with new readers.
+
+## How It Works
+
+1. **Create:** The author provides a technical guide.
+2. **Predict:** AI analyses the guide and identifies possible difficulties.
+3. **Invite:** The author generates a private reader link.
+4. **Test:** Readers follow the original guide and submit feedback.
+5. **Compare:** StuckHere compares AI predictions with actual reader experiences.
+6. **Improve:** AI generates evidence-based suggestions.
+7. **Validate:** The author saves a new version and tests it again.
+
+## Technology Stack
+
+| Area | Technology |
+|---|---|
+| Frontend | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS |
+| AI | Amazon Bedrock |
+| AI Model | Amazon Nova 2 Lite (default configuration) |
+| AWS Backend | AWS Amplify Gen 3 |
+| Authentication | Amplify Gen 3 Auth |
+| AI Integration | AWS SDK for JavaScript |
+| Database | Amplify Gen 3 database integration |
+| Markdown | React Markdown, remark-gfm |
+
+## Architecture Overview
+
+- Next.js provides the application interface and server-side API routes.
+- AWS Amplify Gen 3 provides backend integration and authentication.
+- Amazon Bedrock powers guide analysis and reader-feedback improvement.
+- Database migrations manage guide persistence, versioning and reader testing.
+- Private reader links connect readers to the appropriate guide version.
+
+## Project Structure
+
+```text
+stuckhere/
+├── migrations/
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── analyse/
+│   │   │   └── feedback-insights/
+│   │   ├── read/
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── auth/
+│   │   ├── dashboard/
+│   │   ├── guide/
+│   │   └── layout/
+│   ├── hooks/
+│   └── lib/
+├── amplify.jsonc
+├── package.json
+└── README.md
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Development
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Prerequisites
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Node.js and npm
+- AWS CLI with Amplify Gen 3 support
+- An AWS account
+- Access to Amazon Bedrock and an enabled model
+- Appropriate AWS credentials and permissions
 
-## Learn More
+### Installation
 
-To learn more about Next.js, take a look at the following resources:
+Clone the repository:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+git clone https://github.com/AbiVarsanP/stuckhere.git
+cd stuckhere
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Install dependencies:
 
-## Deploy on Vercel
+```bash
+npm ci
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Environment Configuration
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Create a `.env.local` file in the project root:
+
+```env
+AWS_REGION=us-east-1
+BEDROCK_MODEL_ID=us.amazon.nova-2-lite-v1:0
+
+AMPLIFY_BACKEND_URL=your_amplify_backend_url
+AMPLIFY_BACKEND_PUBLISHABLE_KEY=your_amplify_backend_publishable_key
+```
+
+The AWS region and Bedrock model ID have application defaults.
+The Amplify backend URL and publishable key must be configured.
+
+Never commit `.env.local`, AWS credentials or private keys.
+
+### Start the Local Environment
+
+Start the configured Amplify Gen 3 local environment:
+
+```bash
+aws amplifygen3 local run
+```
+
+Use the frontend URL printed by the local environment to open the application.
+
+### Quality Checks
+
+```bash
+npm run lint
+npm run build
+```
+
+## Current Project Status
+
+StuckHere has implemented its core guide analysis, blind reader testing, feedback comparison, evidence-based improvement and guide versioning workflows.
+
+Production deployment, public application access and final end-to-end validation are still in progress.
+
+## Vision
+
+Make technical instructions more reliable by testing them against real reader experiences rather than relying only on the author's assumptions or AI predictions.
+
+---
+
+**Built for AWS Amplify Your Ideas Hackathon 2026–2027.**
