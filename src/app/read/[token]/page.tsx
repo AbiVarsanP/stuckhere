@@ -66,7 +66,7 @@ function getRespondentToken(sessionKey: string): string {
 
 function GuideMarkdown({ content }: { content: string }) {
   return (
-    <div className="mt-3 space-y-3 break-words text-sm leading-7 text-slate-700">
+    <div className="mt-2.5 space-y-3 break-words text-[15px] leading-7 text-stone-700">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -79,14 +79,14 @@ function GuideMarkdown({ content }: { content: string }) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="break-all font-medium text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900"
+              className="break-all font-medium text-teal-700 underline decoration-teal-300 underline-offset-2 transition hover:text-teal-900"
             >
               {children}
             </a>
           ),
 
           pre: ({ children }) => (
-            <pre className="my-3 overflow-x-auto rounded-lg border border-slate-700 bg-slate-950 p-4 text-xs leading-6 text-slate-100">
+            <pre className="my-3.5 overflow-x-auto rounded-xl border border-stone-800 bg-stone-950 p-4 font-mono text-xs leading-6 text-stone-100">
               {children}
             </pre>
           ),
@@ -96,7 +96,7 @@ function GuideMarkdown({ content }: { content: string }) {
               className={
                 className
                   ? "font-mono text-xs"
-                  : "rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-indigo-800"
+                  : "rounded-md border border-stone-200 bg-stone-100 px-1.5 py-0.5 font-mono text-[13px] text-teal-900"
               }
             >
               {children}
@@ -104,13 +104,13 @@ function GuideMarkdown({ content }: { content: string }) {
           ),
 
           ul: ({ children }) => (
-            <ul className="my-3 list-disc space-y-1 pl-6">
+            <ul className="my-3 list-disc space-y-1.5 pl-6">
               {children}
             </ul>
           ),
 
           ol: ({ children }) => (
-            <ol className="my-3 list-decimal space-y-1 pl-6">
+            <ol className="my-3 list-decimal space-y-1.5 pl-6">
               {children}
             </ol>
           ),
@@ -118,30 +118,30 @@ function GuideMarkdown({ content }: { content: string }) {
           li: ({ children }) => <li className="pl-1">{children}</li>,
 
           h1: ({ children }) => (
-            <h1 className="mb-3 mt-5 text-xl font-bold text-slate-900">
+            <h1 className="mb-3 mt-5 text-xl font-bold tracking-tight text-stone-900">
               {children}
             </h1>
           ),
 
           h2: ({ children }) => (
-            <h2 className="mb-2 mt-4 text-lg font-bold text-slate-900">
+            <h2 className="mb-2 mt-4 text-lg font-bold tracking-tight text-stone-900">
               {children}
             </h2>
           ),
 
           h3: ({ children }) => (
-            <h3 className="mb-2 mt-4 font-bold text-slate-900">
+            <h3 className="mb-2 mt-4 font-semibold text-stone-900">
               {children}
             </h3>
           ),
 
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-indigo-200 pl-4 italic text-slate-600">
+            <blockquote className="rounded-r-lg border-l-4 border-teal-300 bg-teal-50/50 py-2 pl-4 pr-3 italic text-stone-600">
               {children}
             </blockquote>
           ),
 
-          hr: () => <hr className="my-4 border-slate-200" />,
+          hr: () => <hr className="my-5 border-stone-200" />,
         }}
       >
         {content}
@@ -344,19 +344,67 @@ function ReaderContent() {
     (response) => response.saved,
   ).length;
 
+  const progressPercent =
+    steps.length > 0 ? Math.round((completedCount / steps.length) * 100) : 0;
+
   return (
-    <main className="min-h-screen bg-[#f7f8fc] px-5 py-10 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-3xl">
+    <main className="min-h-screen bg-stone-50 text-stone-900">
+      {/* Minimal distinct Reader top bar */}
+      <div className="sticky top-0 z-20 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-700 text-white shadow-xs"
+            >
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+            </span>
+            <span className="text-base font-bold tracking-tight text-stone-900">
+              stuck<span className="text-teal-700">here.</span>
+            </span>
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800">
+            <svg
+              aria-hidden="true"
+              className="h-3 w-3"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            Reader testing
+          </span>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <header className="mb-8">
-          <p className="text-sm font-bold uppercase tracking-widest text-indigo-600">
+          <p className="text-xs font-bold uppercase tracking-widest text-teal-700">
             StuckHere · Reader testing
           </p>
 
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="mt-2.5 text-3xl font-bold leading-tight tracking-tight text-stone-900 sm:text-4xl">
             Follow the guide. Tell us where you get stuck.
           </h1>
 
-          <p className="mt-3 leading-7 text-slate-600">
+          <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
             Work through the original instructions below. Mark each
             step Done or Stuck based on your actual experience.
             Your honest feedback helps improve the guide.
@@ -364,255 +412,402 @@ function ReaderContent() {
         </header>
 
         {loading && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
-            <p className="text-sm text-slate-500">
-              Loading the original guide...
-            </p>
+          <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-[0_1px_3px_rgba(28,25,23,0.04)]">
+            <div className="flex items-center gap-3">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-stone-200 border-t-teal-700" />
+              <p className="text-sm font-medium text-stone-600">
+                Loading the original guide...
+              </p>
+            </div>
+            <div
+              aria-hidden="true"
+              className="mt-5 space-y-3"
+            >
+              <div className="h-24 animate-pulse rounded-xl bg-stone-100" />
+              <div className="h-24 animate-pulse rounded-xl bg-stone-100" />
+            </div>
           </section>
         )}
 
         {!loading && pageError && (
           <section
             role="alert"
-            className="rounded-2xl border border-red-200 bg-white p-6"
+            className="rounded-2xl border border-rose-200 bg-white p-6 shadow-[0_1px_3px_rgba(28,25,23,0.04)]"
           >
-            <h2 className="text-lg font-bold text-red-700">
-              Unable to open this reader link
-            </h2>
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600"
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+              </span>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              {pageError}
-            </p>
+              <div>
+                <h2 className="text-lg font-semibold text-rose-800">
+                  Unable to open this reader link
+                </h2>
 
-            <p className="mt-3 text-xs text-slate-500">
-              Ask the guide author for a valid, active reader link.
-            </p>
+                <p className="mt-1.5 text-sm leading-6 text-stone-600">
+                  {pageError}
+                </p>
+
+                <p className="mt-3 text-xs text-stone-500">
+                  Ask the guide author for a valid, active reader link.
+                </p>
+              </div>
+            </div>
           </section>
         )}
 
         {!loading && guide && (
           <>
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            {/* Guide header & progress summary card */}
+            <section className="mb-6 rounded-2xl border border-stone-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(28,25,23,0.04)] sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                <span className="inline-flex items-center rounded-full border border-teal-200/80 bg-teal-50 px-3 py-1 font-mono text-xs font-semibold text-teal-800">
                   Original guide · Version {guide.version_number}
                 </span>
 
-                <span className="text-xs text-slate-500">
+                <span className="font-mono text-xs font-medium tabular-nums text-stone-500">
                   {completedCount} of {steps.length} responses saved
                 </span>
               </div>
 
-              <h2 className="mt-4 text-2xl font-bold">
+              <h2 className="mt-4 text-2xl font-bold tracking-tight text-stone-900">
                 {guide.guide_title}
               </h2>
 
-              <div className="mt-6 space-y-4">
-                {steps.map((step) => {
-                  const response = responses[step.number] ?? {
-                    status: "",
-                    comment: "",
-                    saved: false,
-                  };
-
-                  const isSaving = savingStep === step.number;
-
-                  return (
-                    <article
-                      key={step.number}
-                      className="rounded-xl border border-slate-200 p-4 sm:p-5"
-                    >
-                      <div className="flex items-start gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
-                          {step.number}
-                        </span>
-
-                        <div className="min-w-0 flex-1">
-                          <h3 className="font-semibold leading-6 text-slate-900">
-                            Step {step.number}
-                          </h3>
-
-                          <GuideMarkdown content={step.text} />
-                        </div>
-                      </div>
-
-                      <div className="mt-5">
-                        <p className="text-sm font-semibold text-slate-700">
-                          What happened when you tried this step?
-                        </p>
-
-                        <div className="mt-3 grid grid-cols-2 gap-3">
-                          <button
-                            type="button"
-                            aria-pressed={response.status === "done"}
-                            onClick={() =>
-                              updateResponse(step.number, {
-                                status: "done",
-                              })
-                            }
-                            disabled={isSaving || savingStep !== null}
-                            className={`rounded-lg border px-4 py-3 text-sm font-semibold transition disabled:opacity-50 ${
-                              response.status === "done"
-                                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            Done
-                          </button>
-
-                          <button
-                            type="button"
-                            aria-pressed={response.status === "stuck"}
-                            onClick={() =>
-                              updateResponse(step.number, {
-                                status: "stuck",
-                              })
-                            }
-                            disabled={isSaving || savingStep !== null}
-                            className={`rounded-lg border px-4 py-3 text-sm font-semibold transition disabled:opacity-50 ${
-                              response.status === "stuck"
-                                ? "border-amber-600 bg-amber-50 text-amber-900"
-                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            Stuck
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="mt-4">
-                        <label
-                          htmlFor={`comment-${step.number}`}
-                          className="text-sm font-semibold text-slate-700"
-                        >
-                          Tell the author about your experience
-                          <span className="ml-1 font-normal text-slate-400">
-                            (Optional)
-                          </span>
-                        </label>
-
-                        {!response.status && (
-                          <p className="mt-2 text-sm text-slate-500">
-                            Select Done or Stuck first. You can then share what
-                            happened during this step.
-                          </p>
-                        )}
-
-                        {response.status === "done" && (
-                          <div className="mt-2 rounded-lg border border-emerald-100 bg-emerald-50 p-3">
-                            <p className="text-sm font-semibold text-emerald-900">
-                              You completed this step!
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-emerald-800">
-                              What worked well? Was anything confusing, missing,
-                              or different from what the guide described?
-                            </p>
-                          </div>
-                        )}
-
-                        {response.status === "stuck" && (
-                          <div className="mt-2 rounded-lg border border-amber-100 bg-amber-50 p-3">
-                            <p className="text-sm font-semibold text-amber-900">
-                              You experienced difficulty with this step.
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-amber-800">
-                              Where did you get stuck? What did you expect to
-                              happen, and what happened instead? Include any
-                              error message if possible.
-                            </p>
-                          </div>
-                        )}
-
-                        <textarea
-                          id={`comment-${step.number}`}
-                          value={response.comment}
-                          onChange={(event) =>
-                            updateResponse(step.number, {
-                              comment: event.target.value.slice(0, 1000),
-                            })
-                          }
-                          maxLength={1000}
-                          rows={3}
-                          placeholder={
-                            response.status === "stuck"
-                              ? "Example: The command returned an error saying..."
-                              : response.status === "done"
-                                ? "Example: The instructions worked, but I was unsure..."
-                                : "Share your experience after selecting Done or Stuck..."
-                          }
-                          disabled={isSaving || savingStep !== null}
-                          className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
-                        />
-
-                        <p className="mt-1 text-right text-xs text-slate-400">
-                          {response.comment.length}/1000
-                        </p>
-                      </div>
-
-
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void submitResponse(step.number)
-                          }
-                          disabled={
-                            !response.status || savingStep !== null
-                          }
-                          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {isSaving
-                            ? "Saving..."
-                            : response.saved
-                              ? "Update response"
-                              : "Save response"}
-                        </button>
-
-                        {response.saved && (
-                          <span className="text-xs font-semibold text-emerald-700">
-                            <span aria-hidden="true">✓ </span>
-                            Response saved
-                          </span>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
+              <div className="mt-4">
+                <div
+                  aria-hidden="true"
+                  className="h-2 w-full overflow-hidden rounded-full bg-stone-100"
+                >
+                  <div
+                    className="h-full rounded-full bg-teal-600 transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500">
+                  <span>Progress through this guide</span>
+                  <span className="font-mono tabular-nums font-medium text-teal-800">
+                    {progressPercent}%
+                  </span>
+                </div>
               </div>
             </section>
 
-            <section className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50 p-5">
-              <h2 className="font-semibold text-indigo-950">
-                Thank you for testing this guide
-              </h2>
+            {/* Step-by-step instructions */}
+            <div className="space-y-5">
+              {steps.map((step) => {
+                const response = responses[step.number] ?? {
+                  status: "",
+                  comment: "",
+                  saved: false,
+                };
 
-              <p className="mt-2 text-sm leading-6 text-indigo-900">
-                Your responses help the author understand which
-                instructions work and where readers need more help.
-                Please report what actually happened, even if a step
-                worked differently than expected.
-              </p>
+                const isSaving = savingStep === step.number;
 
-              <p className="mt-3 text-xs leading-5 text-indigo-800">
-                Your responses are submitted privately. You will not
-                see the author&apos;s AI predictions or other readers&apos;
-                feedback.
-              </p>
-            </section>
+                const cardBorder = response.saved
+                  ? response.status === "done"
+                    ? "border-emerald-200 shadow-[0_1px_4px_rgba(16,185,129,0.08)]"
+                    : "border-amber-200 shadow-[0_1px_4px_rgba(245,158,11,0.08)]"
+                  : "border-stone-200/90 shadow-[0_1px_3px_rgba(28,25,23,0.04)]";
+
+                return (
+                  <article
+                    key={step.number}
+                    className={`rounded-2xl border bg-white p-5 transition sm:p-6 ${cardBorder}`}
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-sm font-bold ${
+                          response.saved && response.status === "done"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : response.saved && response.status === "stuck"
+                              ? "bg-amber-100 text-amber-900"
+                              : "bg-stone-100 text-stone-700"
+                        }`}
+                      >
+                        {step.number}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-base font-semibold leading-6 text-stone-900">
+                            Step {step.number}
+                          </h3>
+
+                          {response.saved && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                response.status === "done"
+                                  ? "bg-emerald-50 text-emerald-800"
+                                  : "bg-amber-50 text-amber-900"
+                              }`}
+                            >
+                              <span aria-hidden="true">✓</span>
+                              Saved
+                            </span>
+                          )}
+                        </div>
+
+                        <GuideMarkdown content={step.text} />
+                      </div>
+                    </div>
+
+                    <div className="mt-6 border-t border-stone-100 pt-5">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-stone-600">
+                        What happened when you tried this step?
+                      </p>
+
+                      <div className="mt-3 grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          aria-pressed={response.status === "done"}
+                          onClick={() =>
+                            updateResponse(step.number, {
+                              status: "done",
+                            })
+                          }
+                          disabled={isSaving || savingStep !== null}
+                          className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition disabled:opacity-50 ${
+                            response.status === "done"
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-xs ring-1 ring-emerald-600/20"
+                              : "border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50"
+                          }`}
+                        >
+                          <svg
+                            aria-hidden="true"
+                            className={`h-4 w-4 ${
+                              response.status === "done"
+                                ? "text-emerald-600"
+                                : "text-stone-400"
+                            }`}
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                          Done
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-pressed={response.status === "stuck"}
+                          onClick={() =>
+                            updateResponse(step.number, {
+                              status: "stuck",
+                            })
+                          }
+                          disabled={isSaving || savingStep !== null}
+                          className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition disabled:opacity-50 ${
+                            response.status === "stuck"
+                              ? "border-amber-600 bg-amber-50 text-amber-950 shadow-xs ring-1 ring-amber-600/20"
+                              : "border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50"
+                          }`}
+                        >
+                          <svg
+                            aria-hidden="true"
+                            className={`h-4 w-4 ${
+                              response.status === "stuck"
+                                ? "text-amber-600"
+                                : "text-stone-400"
+                            }`}
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                            <line x1="12" y1="9" x2="12" y2="13" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                          </svg>
+                          Stuck
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-5">
+                      <label
+                        htmlFor={`comment-${step.number}`}
+                        className="text-sm font-semibold text-stone-800"
+                      >
+                        Tell the author about your experience
+                        <span className="ml-1.5 text-xs font-normal text-stone-400">
+                          (Optional)
+                        </span>
+                      </label>
+
+                      {!response.status && (
+                        <p className="mt-1.5 text-xs leading-5 text-stone-500">
+                          Select Done or Stuck first. You can then share what
+                          happened during this step.
+                        </p>
+                      )}
+
+                      {response.status === "done" && (
+                        <div className="mt-2.5 rounded-xl border border-emerald-200/70 bg-emerald-50/70 p-3">
+                          <p className="text-xs font-semibold text-emerald-900">
+                            You completed this step!
+                          </p>
+                          <p className="mt-0.5 text-xs leading-5 text-emerald-800">
+                            What worked well? Was anything confusing, missing,
+                            or different from what the guide described?
+                          </p>
+                        </div>
+                      )}
+
+                      {response.status === "stuck" && (
+                        <div className="mt-2.5 rounded-xl border border-amber-200/70 bg-amber-50/70 p-3">
+                          <p className="text-xs font-semibold text-amber-950">
+                            You experienced difficulty with this step.
+                          </p>
+                          <p className="mt-0.5 text-xs leading-5 text-amber-900">
+                            Where did you get stuck? What did you expect to
+                            happen, and what happened instead? Include any
+                            error message if possible.
+                          </p>
+                        </div>
+                      )}
+
+                      <textarea
+                        id={`comment-${step.number}`}
+                        value={response.comment}
+                        onChange={(event) =>
+                          updateResponse(step.number, {
+                            comment: event.target.value.slice(0, 1000),
+                          })
+                        }
+                        maxLength={1000}
+                        rows={3}
+                        placeholder={
+                          response.status === "stuck"
+                            ? "Example: The command returned an error saying..."
+                            : response.status === "done"
+                              ? "Example: The instructions worked, but I was unsure..."
+                              : "Share your experience after selecting Done or Stuck..."
+                        }
+                        disabled={isSaving || savingStep !== null}
+                        className="mt-2.5 w-full rounded-xl border border-stone-200 bg-stone-50/50 px-3.5 py-3 text-sm leading-6 text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-teal-600 focus:bg-white focus:ring-3 focus:ring-teal-100 disabled:bg-stone-100 disabled:text-stone-500"
+                      />
+
+                      <p className="mt-1 text-right font-mono text-[11px] tabular-nums text-stone-400">
+                        {response.comment.length}/1000
+                      </p>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void submitResponse(step.number)
+                        }
+                        disabled={
+                          !response.status || savingStep !== null
+                        }
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-teal-800 active:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {isSaving && (
+                          <span
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                          />
+                        )}
+                        {isSaving
+                          ? "Saving..."
+                          : response.saved
+                            ? "Update response"
+                            : "Save response"}
+                      </button>
+
+                      {response.saved && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                          <span aria-hidden="true">✓</span>
+                          Response saved
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
 
             {saveMessage && (
-              <p
+              <div
                 role="status"
                 aria-live="polite"
-                className="mt-4 text-sm font-medium text-slate-600"
+                className="mt-5 flex items-center gap-2 rounded-xl border border-teal-200 bg-white px-4 py-3 text-sm font-medium text-stone-700 shadow-[0_1px_3px_rgba(28,25,23,0.04)]"
               >
-                {saveMessage}
-              </p>
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 shrink-0 rounded-full bg-teal-600"
+                />
+                <span>{saveMessage}</span>
+              </div>
             )}
+
+            <section className="mt-6 rounded-2xl border border-teal-200/80 bg-teal-50/70 p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700 shadow-xs"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="M9 12l2 2 4-4" />
+                  </svg>
+                </span>
+
+                <div>
+                  <h2 className="text-sm font-semibold text-teal-950">
+                    Thank you for testing this guide
+                  </h2>
+
+                  <p className="mt-1.5 text-sm leading-6 text-teal-900">
+                    Your responses help the author understand which
+                    instructions work and where readers need more help.
+                    Please report what actually happened, even if a step
+                    worked differently than expected.
+                  </p>
+
+                  <p className="mt-2.5 text-xs leading-5 text-teal-800/90">
+                    Your responses are submitted privately. You will not
+                    see the author&apos;s AI predictions or other readers&apos;
+                    feedback.
+                  </p>
+                </div>
+              </div>
+            </section>
           </>
         )}
 
-        <footer className="mt-10 text-center text-xs text-slate-400">
+        <footer className="mt-10 border-t border-stone-200/70 pt-6 text-center text-xs text-stone-400">
           StuckHere · Better instructions start with real readers
         </footer>
       </div>
@@ -624,11 +819,14 @@ export default function ReaderPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-[#f7f8fc] px-5 py-10 text-slate-900">
-          <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6">
-            <p className="text-sm text-slate-500">
-              Loading reader page...
-            </p>
+        <main className="min-h-screen bg-stone-50 px-4 py-10 text-stone-900 sm:px-6">
+          <div className="mx-auto max-w-3xl rounded-2xl border border-stone-200 bg-white p-6 shadow-[0_1px_3px_rgba(28,25,23,0.04)]">
+            <div className="flex items-center gap-3">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-stone-200 border-t-teal-700" />
+              <p className="text-sm font-medium text-stone-600">
+                Loading reader page...
+              </p>
+            </div>
           </div>
         </main>
       }

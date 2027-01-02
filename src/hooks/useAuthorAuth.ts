@@ -9,6 +9,29 @@ export type AuthorUser = {
 
 export type AuthMode = "signin" | "signup";
 
+type AuthSnapshot = {
+  user: AuthorUser | null;
+  authLoading: boolean;
+};
+
+type AuthListener = (snapshot: AuthSnapshot) => void;
+
+// Shared across route instances so Next.js <Activity>-preserved routes
+// never keep stale auth state after sign-in or sign-out on another page.
+let authEpoch = 0;
+let lastBroadcastUser: AuthorUser | null | undefined = undefined;
+const authListeners = new Set<AuthListener>();
+
+function broadcastAuth(user: AuthorUser | null) {
+  authEpoch += 1;
+  lastBroadcastUser = user;
+  const snapshot: AuthSnapshot = { user, authLoading: false };
+
+  for (const listener of authListeners) {
+    listener(snapshot);
+  }
+}
+
 export function useAuthorAuth(onSignedOut?: () => void) {
   const [authMode, setAuthMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
@@ -20,7 +43,15 @@ export function useAuthorAuth(onSignedOut?: () => void) {
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
+    const handleBroadcast: AuthListener = (snapshot) => {
+      setUser(snapshot.user);
+      setAuthLoading(snapshot.authLoading);
+    };
+
+    authListeners.add(handleBroadcast);
+
     let active = true;
+    const requestEpoch = authEpoch;
 
     async function restoreSession() {
       try {
@@ -33,13 +64,21 @@ export function useAuthorAuth(onSignedOut?: () => void) {
 
         const currentUser = data.session?.user;
 
-        if (active && currentUser) {
-          setUser({
-            email: currentUser.email ?? "Email unavailable",
-          });
+        if (active && requestEpoch === authEpoch) {
+          setUser(
+            currentUser
+              ? {
+                  email: currentUser.email ?? "Email unavailable",
+                }
+              : null,
+          );
         }
       } catch (err) {
-        if (active) {
+        if (active && requestEpoch === authEpoch) {
+          if (lastBroadcastUser === null) {
+            setUser(null);
+          }
+
           setAuthError(
             err instanceof Error
               ? err.message
@@ -47,7 +86,7 @@ export function useAuthorAuth(onSignedOut?: () => void) {
           );
         }
       } finally {
-        if (active) {
+        if (active && requestEpoch === authEpoch) {
           setAuthLoading(false);
         }
       }
@@ -57,6 +96,10 @@ export function useAuthorAuth(onSignedOut?: () => void) {
 
     return () => {
       active = false;
+      authListeners.delete(handleBroadcast);
+      setAuthLoading(true);
+      setAuthMessage("");
+      setAuthError("");
     };
   }, []);
 
@@ -97,7 +140,7 @@ export function useAuthorAuth(onSignedOut?: () => void) {
         }
 
         if (data.session?.user) {
-          setUser({
+          broadcastAuth({
             email: data.session.user.email ?? cleanEmail,
           });
           setAuthMessage("Your account has been created.");
@@ -131,7 +174,7 @@ export function useAuthorAuth(onSignedOut?: () => void) {
           );
         }
 
-        setUser({
+        broadcastAuth({
           email: data.session.user.email ?? cleanEmail,
         });
         setAuthMessage("You are signed in.");
@@ -162,7 +205,7 @@ export function useAuthorAuth(onSignedOut?: () => void) {
         throw signOutError;
       }
 
-      setUser(null);
+      broadcastAuth(null);
       setPassword("");
       setAuthMessage("You have signed out.");
       onSignedOut?.();

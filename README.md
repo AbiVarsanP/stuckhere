@@ -6,6 +6,8 @@ StuckHere is an AI-powered technical guide testing platform that helps authors d
 
 Instead of simply rewriting documentation with AI, StuckHere compares AI-predicted difficulties with actual reader experiences.
 
+**Live Demo:** https://stuckhere.amplify.app
+
 ## The Problem
 
 Technical guides often leave out important details:
@@ -95,6 +97,9 @@ stuckhere/
 │   │   ├── api/
 │   │   │   ├── analyse/
 │   │   │   └── feedback-insights/
+│   │   ├── editor/
+│   │   ├── guides/
+│   │   ├── login/
 │   │   ├── read/
 │   │   └── page.tsx
 │   ├── components/
@@ -102,10 +107,12 @@ stuckhere/
 │   │   ├── dashboard/
 │   │   ├── guide/
 │   │   └── layout/
+│   │       └── AppShell.tsx
 │   ├── hooks/
 │   └── lib/
 ├── amplify.jsonc
 ├── package.json
+├── LICENSE
 └── README.md
 ```
 
@@ -170,9 +177,19 @@ npm run build
 
 ## Current Project Status
 
-StuckHere has implemented its core guide analysis, blind reader testing, feedback comparison, evidence-based improvement and guide versioning workflows.
+StuckHere has successfully deployed its core application to AWS Amplify.
 
-Production deployment, public application access and final end-to-end validation are still in progress.
+The following workflows have been implemented and validated:
+
+- AI-powered technical guide analysis using Amazon Bedrock.
+- Private blind reader testing.
+- Done/Stuck feedback and reader comments.
+- Comparison of AI predictions with actual reader experiences.
+- Evidence-based improvement suggestions.
+- Immutable guide versioning and comparison.
+- Reader retesting across guide versions.
+
+Production end-to-end validation and final UI improvements are complete. Final repository checks and hackathon submission preparation remain.
 
 ## Vision
 

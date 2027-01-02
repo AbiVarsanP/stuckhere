@@ -1,297 +1,410 @@
 "use client";
 
-import { useState } from "react";
-import type { Finding } from "@/lib/analysis";
-import { saveGuideAnalysis } from "@/lib/persistence";
-import {
-  loadSavedGuide,
-  saveGuideVersion,
-} from "@/lib/saved-guides";
-import AnalysisResults from "@/components/guide/AnalysisResults";
-import GuideEditor from "@/components/guide/GuideEditor";
-import Header from "@/components/layout/Header";
-import AuthPanel from "@/components/auth/AuthPanel";
-import SavedGuides from "@/components/dashboard/SavedGuides";
+import { useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import AppShell from "@/components/layout/AppShell";
 import { useAuthorAuth } from "@/hooks/useAuthorAuth";
 import { useSavedGuides } from "@/hooks/useSavedGuides";
 
-const sampleGuide = `Deploy a Python application on AWS
-
-1. Open your terminal.
-2. Install the dependencies.
-3. Configure AWS credentials.
-4. Deploy your application.
-5. Check whether the application is working.`;
-
-export default function Home() {
-  const [title, setTitle] = useState(
-    "Deploy a Python application on AWS",
-  );
-  const [guide, setGuide] = useState("");
-  const [findings, setFindings] = useState<Finding[] | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [saveStatus, setSaveStatus] = useState("");
-  const [openingGuideId, setOpeningGuideId] = useState("");
-
-  // Tracks whether the editor is working on an existing saved guide.
-  const [editingGuideId, setEditingGuideId] = useState<string | null>(
-    null,
-  );
-  const [editingVersion, setEditingVersion] = useState<number | null>(
-    null,
-  );
-
+export default function DashboardPage() {
+  const router = useRouter();
   const auth = useAuthorAuth(() => {
-    setFindings(null);
-    setSaveStatus("");
-    setEditingGuideId(null);
-    setEditingVersion(null);
+    router.replace("/login");
   });
-
   const savedGuides = useSavedGuides(Boolean(auth.user));
 
-  async function openSavedGuide(guideId: string) {
-    setOpeningGuideId(guideId);
-    setError("");
-    setSaveStatus("");
-    setFindings(null);
-
-    try {
-      const savedGuide = await loadSavedGuide(guideId);
-
-      setTitle(savedGuide.title);
-      setGuide(savedGuide.content);
-      setFindings(savedGuide.hasAnalysis ? savedGuide.findings : null);
-
-      setEditingGuideId(guideId);
-      setEditingVersion(savedGuide.versionNumber);
-
-      setSaveStatus(
-        savedGuide.hasAnalysis
-          ? `Loaded version ${savedGuide.versionNumber} and its saved analysis.`
-          : `Loaded version ${savedGuide.versionNumber}. No saved analysis was found for this version.`,
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to open this saved guide.",
-      );
-    } finally {
-      setOpeningGuideId("");
+  useEffect(() => {
+    if (!auth.authLoading && !auth.user) {
+      router.replace("/login");
     }
+  }, [auth.authLoading, auth.user, router]);
+
+  if (auth.authLoading || !auth.user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
+          <p className="text-sm font-medium text-slate-600">
+            Loading your workspace...
+          </p>
+        </div>
+      </main>
+    );
   }
 
-  async function analyse() {
-    setError("");
-    setFindings(null);
-    setSaveStatus("");
-
-    if (!guide.trim()) {
-      setError("Paste your technical guide before analysing.");
-      return;
-    }
-
-    if (guide.length > 12000) {
-      setError("Your guide is too long. Keep it under 12,000 characters.");
-      return;
-    }
-
-    const cleanTitle = title.trim();
-
-    if (!cleanTitle) {
-      setError("Enter a title for your guide before analysing.");
-      return;
-    }
-
-    if (cleanTitle.length > 150) {
-      setError("Guide title must be 150 characters or fewer.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const response = await fetch("/api/analyse", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: cleanTitle,
-          guide,
-        }),
-      });
-
-      const data: {
-        success?: boolean;
-        findings?: Finding[];
-        model?: string;
-        error?: string;
-      } = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Unable to analyse your guide.");
-      }
-
-      if (!Array.isArray(data.findings)) {
-        throw new Error("The AI returned an unexpected response.");
-      }
-
-      setFindings(data.findings);
-
-      if (auth.user) {
-        try {
-          const modelId = data.model || "unknown";
-
-          if (editingGuideId && editingVersion !== null) {
-            // Existing guide: create the next immutable version.
-            const newVersion = await saveGuideVersion({
-              guideId: editingGuideId,
-              expectedActiveVersion: editingVersion,
-              content: guide,
-              findings: data.findings,
-              modelId,
-            });
-
-            setEditingVersion(newVersion);
-
-            setSaveStatus(
-              `Saved successfully as Version ${newVersion}. Previous versions remain unchanged.`,
-            );
-          } else {
-            // New guide: create its initial Version 1.
-            const guideId = await saveGuideAnalysis({
-              title: cleanTitle,
-              guide,
-              findings: data.findings,
-              modelId,
-            });
-
-            setEditingGuideId(guideId);
-            setEditingVersion(1);
-
-            setSaveStatus(
-              `Saved successfully as Version 1. Guide ID: ${guideId}`,
-            );
-          }
-
-          await savedGuides.refresh();
-        } catch (saveError) {
-          setSaveStatus(
-            saveError instanceof Error
-              ? `Analysis completed, but saving failed: ${saveError.message}`
-              : "Analysis completed, but saving failed.",
-          );
-        }
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong while analysing your guide.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function loadSample() {
-    setTitle("Deploy a Python application on AWS");
-    setGuide(sampleGuide);
-    setFindings(null);
-    setError("");
-    setSaveStatus("");
-
-    // A sample is a new editing session, not an edit of the opened guide.
-    setEditingGuideId(null);
-    setEditingVersion(null);
-  }
+  const totalGuides = savedGuides.guides.length;
+  const totalVersions = savedGuides.guides.reduce(
+    (sum, guide) => sum + guide.active_version,
+    0,
+  );
+  const highestVersion =
+    totalGuides > 0
+      ? Math.max(...savedGuides.guides.map((guide) => guide.active_version))
+      : 0;
+  const recentGuides = savedGuides.guides.slice(0, 5);
 
   return (
-    <main className="min-h-screen bg-[#f7f8fc] text-slate-900">
-      <Header
-        isAuthenticated={Boolean(auth.user)}
-        authSubmitting={auth.authSubmitting}
-        onSignOut={auth.handleSignOut}
-      />
-
-      <section className="mx-auto max-w-6xl px-6 py-16">
-        <div className="max-w-3xl">
-          <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-indigo-600">
-            Better instructions start with real readers
-          </p>
-
-          <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-6xl">
-            The AI guessed where readers would get stuck.
-            <span className="text-indigo-600"> Was it right?</span>
-          </h1>
-
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">
-            Find potential gaps in your technical guides, then discover
-            what actually stops real readers.
+    <AppShell
+      title="Overview"
+      subtitle="Your technical guide testing workspace"
+      user={auth.user}
+      authSubmitting={auth.authSubmitting}
+      onSignOut={() => void auth.handleSignOut()}
+      headerAction={
+        <Link
+          href="/editor"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+        >
+          <svg
+            aria-hidden="true"
+            className="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          New guide
+        </Link>
+      }
+    >
+      {/* Compact welcome bar */}
+      <section className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center sm:px-6">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+            Welcome back
+          </h2>
+          <p className="mt-0.5 truncate text-sm text-slate-500">
+            Signed in as{" "}
+            <span className="font-medium text-slate-700">
+              {auth.user.email}
+            </span>
           </p>
         </div>
 
-        <div className="mt-10">
-          <AuthPanel
-            authMode={auth.authMode}
-            email={auth.email}
-            password={auth.password}
-            user={auth.user}
-            authLoading={auth.authLoading}
-            authSubmitting={auth.authSubmitting}
-            authMessage={auth.authMessage}
-            authError={auth.authError}
-            onEmailChange={auth.setEmail}
-            onPasswordChange={auth.setPassword}
-            onModeChange={auth.changeAuthMode}
-            onSubmit={auth.handleAuth}
-          />
-        </div>
-
-        {auth.user && (
-          <div className="mt-8">
-            <SavedGuides
-              guides={savedGuides.guides}
-              loading={savedGuides.loading}
-              error={savedGuides.error}
-              openingGuideId={openingGuideId}
-              onRefresh={() => void savedGuides.refresh()}
-              onOpen={(guideId) => void openSavedGuide(guideId)}
-            />
-          </div>
-        )}
-
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-          <GuideEditor
-            title={title}
-            guide={guide}
-            loading={loading}
-            error={error}
-            saveStatus={saveStatus}
-            editingSavedGuide={editingGuideId !== null}
-            onTitleChange={(value) => {
-              setTitle(value);
-              setSaveStatus("");
-            }}
-            onGuideChange={(value) => {
-              setGuide(value);
-              setFindings(null);
-              setError("");
-              setSaveStatus("");
-            }}
-            onLoadSample={loadSample}
-            onAnalyse={analyse}
-          />
-
-          <AnalysisResults
-            findings={findings}
-            loading={loading}
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/guides"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+          >
+            View saved guides
+          </Link>
+          <Link
+            href="/editor"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+          >
+            Create &amp; analyse guide
+          </Link>
         </div>
       </section>
-    </main>
+
+      {/* Summary metrics (derived strictly from real saved guides data) */}
+      <section
+        aria-label="Workspace summary"
+        className="mt-6 grid gap-4 sm:grid-cols-3"
+      >
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <p className="text-xs font-medium text-slate-500">Saved guides</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+            {savedGuides.loading && totalGuides === 0 ? "—" : totalGuides}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Guides stored in your account
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <p className="text-xs font-medium text-slate-500">
+            Versions tracked
+          </p>
+          <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+            {savedGuides.loading && totalGuides === 0 ? "—" : totalVersions}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Cumulative immutable guide versions
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <p className="text-xs font-medium text-slate-500">
+            Highest version
+          </p>
+          <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+            {savedGuides.loading && totalGuides === 0
+              ? "—"
+              : highestVersion > 0
+                ? `v${highestVersion}`
+                : "—"}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Most iterated guide in your workspace
+          </p>
+        </div>
+      </section>
+
+      {/* Main balanced grid */}
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[1.65fr_1fr]">
+        {/* Recently saved guides */}
+        <section className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Recently saved guides
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Open a guide in the editor or manage reader links and results.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void savedGuides.refresh()}
+                disabled={savedGuides.loading}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+              >
+                <svg
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 ${savedGuides.loading ? "animate-spin" : ""}`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+                Refresh
+              </button>
+
+              {totalGuides > 0 && (
+                <Link
+                  href="/guides"
+                  className="text-xs font-semibold text-indigo-600 transition hover:text-indigo-800"
+                >
+                  View all →
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {savedGuides.error && (
+            <div
+              role="alert"
+              className="m-5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800"
+            >
+              Could not load saved guides: {savedGuides.error}
+            </div>
+          )}
+
+          {savedGuides.loading && totalGuides === 0 ? (
+            <div className="space-y-3 p-5" aria-live="polite">
+              <div className="h-14 animate-pulse rounded-lg bg-slate-100" />
+              <div className="h-14 animate-pulse rounded-lg bg-slate-100" />
+              <div className="h-14 animate-pulse rounded-lg bg-slate-100" />
+            </div>
+          ) : recentGuides.length === 0 && !savedGuides.error ? (
+            <div className="px-6 py-12 text-center">
+              <span
+                aria-hidden="true"
+                className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400"
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+              </span>
+              <p className="text-sm font-semibold text-slate-800">
+                No saved guides yet
+              </p>
+              <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
+                Create and analyse your first technical guide to track AI
+                predictions and gather blind reader feedback.
+              </p>
+              <Link
+                href="/editor"
+                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              >
+                Create your first guide
+              </Link>
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {recentGuides.map((guide) => (
+                <li
+                  key={guide.id}
+                  className="flex flex-col justify-between gap-3 px-5 py-3.5 transition hover:bg-slate-50/70 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-medium text-slate-900">
+                        {guide.title}
+                      </p>
+                      <span className="inline-flex shrink-0 items-center rounded-md border border-indigo-200/80 bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">
+                        v{guide.active_version}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Created {new Date(guide.created_at).toLocaleString()}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Link
+                      href={`/editor?guide=${encodeURIComponent(guide.id)}`}
+                      className="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                    >
+                      Open
+                    </Link>
+                    <Link
+                      href={`/guides?selected=${encodeURIComponent(guide.id)}`}
+                      className="inline-flex h-8 items-center rounded-md border border-indigo-200 bg-indigo-50/60 px-2.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                    >
+                      Manage
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Right column: Quick actions & workflow guide */}
+        <div className="space-y-6">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Quick actions
+            </h2>
+            <div className="mt-3 space-y-2.5">
+              <Link
+                href="/editor"
+                className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-indigo-200 hover:bg-indigo-50/30"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">
+                    Analyse a technical guide
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Paste instructions and inspect AI friction findings.
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                href="/guides"
+                className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-teal-200 hover:bg-teal-50/30"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">
+                    Reader links &amp; evidence
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Create blind testing links, review feedback, and compare versions.
+                  </p>
+                </div>
+              </Link>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <h2 className="text-sm font-semibold text-slate-900">
+              How StuckHere works
+            </h2>
+            <ol className="mt-3 space-y-3 text-xs leading-5 text-slate-600">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-indigo-50 font-mono text-[11px] font-semibold text-indigo-700">
+                  1
+                </span>
+                <span>
+                  <strong className="font-semibold text-slate-800">
+                    Predict gaps:
+                  </strong>{" "}
+                  Amazon Nova 2 Lite reviews your instructions for potential stumbling blocks.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-teal-50 font-mono text-[11px] font-semibold text-teal-700">
+                  2
+                </span>
+                <span>
+                  <strong className="font-semibold text-slate-800">
+                    Test blind:
+                  </strong>{" "}
+                  Share a private link so readers test only the original guide without seeing AI hints.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-violet-50 font-mono text-[11px] font-semibold text-violet-700">
+                  3
+                </span>
+                <span>
+                  <strong className="font-semibold text-slate-800">
+                    Iterate &amp; compare:
+                  </strong>{" "}
+                  Save immutable versions and compare real reader evidence side by side.
+                </span>
+              </li>
+            </ol>
+          </section>
+        </div>
+      </div>
+
+      {auth.authError && (
+        <p role="alert" className="mt-4 text-sm text-rose-600">
+          {auth.authError}
+        </p>
+      )}
+    </AppShell>
   );
 }
